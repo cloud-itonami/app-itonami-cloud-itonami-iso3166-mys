@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-mys
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.malaysiamarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-mys")
+  (:iri-base "https://itonami.cloud/ns/malaysia-market-entry-compliance#")
+
+  (class :malaysia-market-entry-compliance/MofCertificate
+    (:extends [:kotoba/Resource])
+    (:implements [:malaysia-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :malaysia-market-entry-compliance/entityId)
+    (:required [:malaysia-market-entry-compliance/entityId :malaysia-market-entry-compliance/certificateNumber :malaysia-market-entry-compliance/issuingAuthority :malaysia-market-entry-compliance/validFrom :malaysia-market-entry-compliance/validUntil :malaysia-market-entry-compliance/isExpired :malaysia-market-entry-compliance/procurementPortal])
+    (:invariant "MofCertificate.isExpired must be false for any MarketEntryPhase with phaseName 'certification' to have status 'completed'.")
+    (:meaning "Enforces that no procurement workflow proceeds when the associated MOF certificate is expired."))
+
+  (class :malaysia-market-entry-compliance/SsmRegistration
+    (:extends [:kotoba/Resource])
+    (:implements [:malaysia-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :malaysia-market-entry-compliance/entityId)
+    (:required [:malaysia-market-entry-compliance/entityId :malaysia-market-entry-compliance/companyName :malaysia-market-entry-compliance/registrationNumber :malaysia-market-entry-compliance/registrationDate :malaysia-market-entry-compliance/status :malaysia-market-entry-compliance/isVerified])
+    (:invariant "SsmRegistration.isVerified must be true before any LhdnTaxStatus or MarketEntryPhase with sequence > 1 exists for the linked registration.")
+    (:meaning "Ensures tax and procurement phases cannot start before SSM registration is verified."))
+
+  (class :malaysia-market-entry-compliance/LhdnTaxStatus
+    (:extends [:kotoba/Resource])
+    (:implements [:malaysia-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :malaysia-market-entry-compliance/entityId)
+    (:required [:malaysia-market-entry-compliance/entityId :malaysia-market-entry-compliance/taxIdentificationNumber :malaysia-market-entry-compliance/filingStatus :malaysia-market-entry-compliance/lastFilingDate :malaysia-market-entry-compliance/outstandingAmount :malaysia-market-entry-compliance/isVerified])
+    (:invariant "CultureCatalogEntry.sourceUrl must be a non-empty string and CultureCatalogEntry.retrievedAt must be a valid timestamp.")
+    (:meaning "Guarantees that every culture catalog entry has a retrievable source URL and retrieval timestamp."))
+
+  (class :malaysia-market-entry-compliance/CultureCatalogEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:malaysia-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :malaysia-market-entry-compliance/entityId)
+    (:required [:malaysia-market-entry-compliance/entityId :malaysia-market-entry-compliance/iso3166Code :malaysia-market-entry-compliance/category :malaysia-market-entry-compliance/name :malaysia-market-entry-compliance/sourceUrl :malaysia-market-entry-compliance/retrievedAt])
+    (:invariant "ComplianceGovernor.isOperational must be true before any run-compliance-governor action is accepted.")
+    (:meaning "Prevents governance actions from executing against a non-operational governor."))
+
+  (class :malaysia-market-entry-compliance/MarketEntryPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:malaysia-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :malaysia-market-entry-compliance/entityId)
+    (:required [:malaysia-market-entry-compliance/entityId :malaysia-market-entry-compliance/phaseName :malaysia-market-entry-compliance/sequence :malaysia-market-entry-compliance/status :malaysia-market-entry-compliance/startedAt :malaysia-market-entry-compliance/completedAt])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A phase in the public-sector market-entry compliance workflow for a vendor entity."))
+
+  (class :malaysia-market-entry-compliance/ComplianceGovernor
+    (:extends [:kotoba/Resource])
+    (:implements [:malaysia-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :malaysia-market-entry-compliance/entityId)
+    (:required [:malaysia-market-entry-compliance/entityId :malaysia-market-entry-compliance/governorName :malaysia-market-entry-compliance/iso3166Code :malaysia-market-entry-compliance/lastRunAt :malaysia-market-entry-compliance/isOperational :malaysia-market-entry-compliance/violationCount])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "The governance entity that orchestrates market-entry compliance checks and enforces invariants across certificates, registrations, and tax statuses."))
+
+  (relation :malaysia-market-entry-compliance/mofCertificateForRegistration
+    (:from :malaysia-market-entry-compliance/MofCertificate)
+    (:to :malaysia-market-entry-compliance/SsmRegistration)
+    (:foreign-key :malaysia-market-entry-compliance/entityId))
+
+  (relation :malaysia-market-entry-compliance/lhdnTaxStatusForRegistration
+    (:from :malaysia-market-entry-compliance/LhdnTaxStatus)
+    (:to :malaysia-market-entry-compliance/SsmRegistration)
+    (:foreign-key :malaysia-market-entry-compliance/entityId))
+
+  (relation :malaysia-market-entry-compliance/marketEntryPhaseForRegistration
+    (:from :malaysia-market-entry-compliance/MarketEntryPhase)
+    (:to :malaysia-market-entry-compliance/SsmRegistration)
+    (:foreign-key :malaysia-market-entry-compliance/entityId))
+
+  (relation :malaysia-market-entry-compliance/complianceGovernorOverseesPhase
+    (:from :malaysia-market-entry-compliance/ComplianceGovernor)
+    (:to :malaysia-market-entry-compliance/MarketEntryPhase)
+    (:foreign-key :malaysia-market-entry-compliance/entityId))
+
+  (relation :malaysia-market-entry-compliance/cultureCatalogEntryForCountry
+    (:from :malaysia-market-entry-compliance/CultureCatalogEntry)
+    (:to :malaysia-market-entry-compliance/ComplianceGovernor)
+    (:foreign-key :malaysia-market-entry-compliance/entityId))
+
+  (action :malaysia-market-entry-compliance/verify-mof-certificate
+    (:target :malaysia-market-entry-compliance/MofCertificate)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Re-validate a MOF certificate against ePerolehan/MyProcurement and update isExpired status."))
+
+  (action :malaysia-market-entry-compliance/confirm-ssm-registration
+    (:target :malaysia-market-entry-compliance/SsmRegistration)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Verify a company registration with Suruhanjaya Syarikat Malaysia and set isVerified to true."))
+
+  (action :malaysia-market-entry-compliance/update-lhdn-filing-status
+    (:target :malaysia-market-entry-compliance/LhdnTaxStatus)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record a new tax filing or payment event and update filingStatus and lastFilingDate."))
+
+  (action :malaysia-market-entry-compliance/advance-market-entry-phase
+    (:target :malaysia-market-entry-compliance/MarketEntryPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transition a phase from in-progress to completed and record the completedAt timestamp."))
+
+  (action :malaysia-market-entry-compliance/run-compliance-governor
+    (:target :malaysia-market-entry-compliance/ComplianceGovernor)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Execute a full governance evaluation across all linked certificates, registrations, and tax statuses."))
+
+)
