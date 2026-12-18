@@ -1,6 +1,6 @@
-export { ComplianceGovernor } from './objects/ComplianceGovernor.js';
-export { CultureCatalogEntry } from './objects/CultureCatalogEntry.js';
-export { LhdnTaxStatus } from './objects/LhdnTaxStatus.js';
-export { MarketEntryPhase } from './objects/MarketEntryPhase.js';
-export { MofCertificate } from './objects/MofCertificate.js';
-export { SsmRegistration } from './objects/SsmRegistration.js';
+export { RepositoryAnchor } from './objects/RepositoryAnchor.js';
+export { Iso3166MysConceptNode } from './objects/Iso3166MysConceptNode.js';
+export { Iso3166MysCrosswalkEdge } from './objects/Iso3166MysCrosswalkEdge.js';
+export { Iso3166MysReceipt } from './objects/Iso3166MysReceipt.js';
+export { Iso3166MysSchemeEntry } from './objects/Iso3166MysSchemeEntry.js';
+export { BunruiTaikeiScheme } from './objects/BunruiTaikeiScheme.js';
